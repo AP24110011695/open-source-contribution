@@ -288,4 +288,230 @@ I also review pull requests from other contributors. An approval from me means I
 | [#8786 — compute LpPool in float32 for float16/bfloat16](https://github.com/onnx/onnx/pull/8786) | the pooling sibling of #8772: LpPool raised the input to the power `p` in the input dtype, so float16 windows containing values above 256 pooled to `inf` while the true L2 norms were representable. GlobalLpPool already computes in log space and needed nothing; found while sweeping the rest of the pool family | 🟢 Open · **maintainer-approved (justinchuby)** · docs regenerated generator-exact · `topic:`/`module:` label requested |
 
 | Bug report | What it documents | Status |
-|---|---|---|🟢| [#8811 — reference: CumSum and Sum produce wrong float16 results while the true value is representable](https://github.com/onnx/onnx/issues/8811) | the reduction siblings of the fixed normalization ops still accumulate in the input dtype — float16 CumSum/Sum lose precision or overflow where float32 accumulation would keep the exact result; filed with failing-first probes | 🟡 Filed — fix implemented and staged on the fork (opens per the project's PR etiquette) 🟢 Filed — **PR #8890 open** (fix verified, rebased onto current main) · awaiting review ||
+|---|---|---|
+| [#8811 — reference: CumSum and Sum produce wrong float16 results while the true value is representable](https://github.com/onnx/onnx/issues/8811) | the reduction siblings of the fixed normalization ops still accumulate in the input dtype — float16 CumSum/Sum lose precision or overflow where float32 accumulation would keep the exact result; filed with failing-first probes | 🟢 Filed — **PR #8890 open** (fix verified, rebased onto current main) · awaiting review |
+
+<a name="osquery"></a>
+
+## <img src="https://github.com/osquery.png" width="24" alt="osquery"> osquery (Linux Foundation)
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#9280 — reject truncated shellbag file-entry records instead of throwing](https://github.com/osquery/osquery/pull/9280) | `fileEntry()` subtracted 8 from the position of the `0400EFBE` signature it found anywhere in attacker-controlled shellbag data — a record starting with that signature underflowed the unsigned offset past its zero-check, and truncated records made `substr()` throw `std::out_of_range`, which the table layer turns into a failed query: one malformed registry value silently killed the entire `shellbags` query. Three guards now return the existing unsupported sentinel; found as the missed sibling of #9218's drive-item guards | ✅ **MERGED** by zwass |
+| [#9283 — check netlink payload lengths before typed reads in routes](https://github.com/osquery/osquery/pull/9283) | the Linux routes table walked netlink attributes with `RTA_OK()`, which validates only the attribute *header* against the remaining bytes, then dereferenced the payloads unchecked — interface indexes, metrics and addresses were read as `int`/`inet_ntop` from buffers that could end mid-field. Every typed read now checks `RTA_PAYLOAD()`; ships with a byte-by-byte netlink test harness (the routes table's first) whose truncated-attribute cases read past the message on master | ✅ **MERGED** by mike-myers-aapl — he verified it with ASan+UBSan copies of the netlink macros (master fails, the PR passes) — the first osquery merge |
+| [#9286 — reject truncated records in the remaining shellitem parsers](https://github.com/osquery/osquery/pull/9286) | eleven more shellbag parsers read fixed-offset fields with `substr()` and could throw on attacker-controlled truncated records, aborting the whole query — the file-entry fix (#9280) left these siblings behind. Every parser now rejects under-length records with its existing sentinel; nine tests craft records that end inside each parser's field reads | 🟢 **Approved by mike-myers-aapl** — he verified both round-4 fixes himself and resolved the Copilot threads · rebased onto master per zwass after the #9280 merge (40-test container re-run) · awaiting merge |
+| [#9322 — guard the prometheus_targets config against malformed values](https://github.com/osquery/osquery/pull/9322) | the prometheus_metrics table read the `prometheus_targets` config section without validating its type — the config parser plugin copies the value verbatim and the table then called rapidjson `HasMember()`/`GetArray()`/`GetUint64()` on whatever shape it found, so a config value that is not an object fired rapidjson's `IsObject()` assertion (abort in debug builds, undefined behavior in release, since osquery does not override `RAPIDJSON_ASSERT`). The config value is user-controlled, so a typo broke the whole table. Every level is now validated with the file's `LOG(WARNING)` + graceful-return pattern, the logic moved into a testable `parsePrometheusTargetsConfig()` helper, and unit tests cover malformed and valid configurations — fixes [#9321](https://github.com/osquery/osquery/issues/9321) | ✅ **MERGED** by zwass — issue #9321 closed as completed; directionless's global-throwing-RAPIDJSON_ASSERT idea parked as a follow-up discussion |
+
+<a name="zephyr"></a>
+
+## <img src="https://github.com/zephyrproject-rtos.png" width="24" alt="Zephyr"> Zephyr RTOS (Linux Foundation)
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#124926 — unlock interrupts on error paths in rx_enable](https://github.com/zephyrproject-rtos/zephyr/pull/124926) | `ifx_cat1_uart_async_rx_enable()` locked interrupts before validating its arguments and DMA state, but four error paths returned without unlocking — a caller passing a bad buffer or racing an active RX got the system frozen with interrupts disabled. Found by scanning every `irq_lock()` error path in `drivers/` after the same bug was fixed in two DMA drivers a day apart; maintainer requested a v4.5 backport — tracking issue [#124960](https://github.com/zephyrproject-rtos/zephyr/issues/124960) closed against the merged #124524 | ⚪ Closed — superseded by merged #124524 |
+| [#124927 — unlock interrupts on invalid pin configurations](https://github.com/zephyrproject-rtos/zephyr/pull/124927) | two GPIO drivers returned `-ENOTSUP` from their configure callbacks with interrupts still locked — one rejected a pin set as both input and output, the other fell through the direction switch's default arm. Both now unlock before returning | ✅ **MERGED** (first Zephyr merge) |
+| [#124961 — unlock interrupts on USB error paths](https://github.com/zephyrproject-rtos/zephyr/pull/124961) | the Renesas RA UDC returned `-EIO` from endpoint-dequeue with interrupts still locked when transfer abort failed, and the SAM USBC attach returned the pinctrl error the same way — leaving the system frozen after a rejected attach. Both now unlock before returning | ✅ **MERGED** by Anas Nashif (two maintainer approvals) |
+| [#124962 — unlock interrupts on grant double-free](https://github.com/zephyrproject-rtos/zephyr/pull/124962) | Xen's grant-table release path logged a warning and returned from the double-free case with interrupts still locked — a repeated release froze the system permanently. Now unlocks before returning | ✅ **MERGED** by Anas Nashif (three maintainer approvals) |
+| [#125508 — avoid 64-bit divisions in TDK temperature conversions](https://github.com/zephyrproject-rtos/zephyr/pull/125508) | two TDK sensor drivers divided 64-bit values by constants in their temperature math, pulling the software 64-bit division helper onto divider-less MCUs — the icm4268x decoder was the unfixed sibling of the already-reworked #124230 path. Rewritten in int32 with the reduced reciprocal, exhaustively equivalence-checked over the full input ranges | ✅ **MERGED** by Anas Nashif (two maintainer approvals) |
+| [#125667 — close the connection on unexpected packet types](https://github.com/zephyrproject-rtos/zephyr/pull/125667) | the MQTT rx dispatcher treated packet types a client can never receive — CONNECT, SUBSCRIBE, UNSUBSCRIBE and PINGREQ (client-to-server only) plus reserved type 0 (MQTT v3.1.1 §2.2.1 / v5.0 §2.1.2) — as a no-op default case: the packet was silently dropped while the connection stayed open, leaving client and broker with diverging session state. Now validated right after the fixed header, before the claimed body is read, reporting `-EBADMSG` so the input loop disconnects with Protocol Error (0x82) through the existing errno mapping — fixes [#125514](https://github.com/zephyrproject-rtos/zephyr/issues/125514) | ✅ **MERGED** by Anas Nashif (jukkar + rlubos approvals) — Jukka's strengthened tests wired into the suite (body-never-arrives and oversized-RX-buffer cases discriminating the hoisted check); issue #125514 closed as completed |
+| [#125797 — reset the MQTT disconnect reason between sessions](https://github.com/zephyrproject-rtos/zephyr/pull/125797) | the decoder sets `internal.disconnect_reason` on processing errors (topic alias invalid, implementation specific error) and `disconnect_5_0_notify()` prefers it over the errno mapping, but nothing ever clears it — after a reconnect on the same client instance the next error sent the previous session's reason. Now cleared in `client_reset()` (which runs after each DISCONNECT is sent), with a two-connection regression test: topic-alias violation gives 0x94 on the first DISCONNECT, the fresh session's own error gives 0x82 instead of leaking 0x94 — fixes [#125792](https://github.com/zephyrproject-rtos/zephyr/issues/125792) | ✅ **MERGED** by Anas Nashif (jukkar + rlubos approvals) — the issue closed as completed |
+| [#125909 — clear MQTT topic alias mappings on connection reset](https://github.com/zephyrproject-rtos/zephyr/pull/125909) | the decoder learns broker topic aliases into the client instance and resolves alias-only PUBLISHes against that table, but nothing ever clears it — after a reconnect on the same client instance an alias-only PUBLISH silently resolved against the previous session's topics (MQTT 5.0 §3.3.4 limits alias mappings to one connection). Now cleared in `client_reset()` with a two-connection regression test: alias 1 taught on connection 1, then an alias-only PUBLISH must return `-EBADMSG` instead of resolving the stale topic — fixes [#125908](https://github.com/zephyrproject-rtos/zephyr/issues/125908) | ✅ **MERGED** by Anas Nashif (jukkar + rlubos + maass-hamburg approvals) — the issue closed as completed |
+| [#126044 — avoid 64-bit divisions in sensor sample conversion](https://github.com/zephyrproject-rtos/zephyr/pull/126044) | the rm3100 magnetometer decoder divided a 64-bit value twice per sample (by the cycle-count divider, then by 100) and the icm20689 temperature conversion divided a 64-bit product by 3268 — both pulled the software 64-bit division helper onto divider-less cores on every conversion, the same class as the merged #125508. Both now run in int32 arithmetic (divisor powers of two folded into the shift, divisions composed and split into whole/remainder parts), with equivalence proven exhaustively over the full input ranges — fixes [#126043](https://github.com/zephyrproject-rtos/zephyr/issues/126043) | 🟢 Open · **approved by afontaine-invn** · awaiting maintainer merge |
+| [#127517 — drop int64 casts where int32 suffices in sensor conversions](https://github.com/zephyrproject-rtos/zephyr/pull/127517) | A rescan of `drivers/sensor/` for software 64-bit division helpers found three conversion helpers casting int16 samples to `int64_t` for fraction math whose every intermediate fits int32: hmc5883l (÷ gain divisors up to 1370), icm42605 (temperature ÷ 207 — the direct TDK sibling of the merged #125508 icm40627 rewrite) and mpu9250 (÷ 334). The int64 casts are dropped; equivalence proven exhaustively over the full int16 range for every divisor. lis3mdl noted as follow-up (its 6842 divisor overflows the naive rewrite) — fixes [#127516](https://github.com/zephyrproject-rtos/zephyr/issues/127516) | 🟢 Open · CI running |
+
+<a name="botorch"></a>
+
+## <img src="https://github.com/meta-pytorch.png" width="24" alt="BoTorch"> BoTorch (Meta)
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#3550 — preserve float64 precision of a Python-float best_f](https://github.com/meta-pytorch/botorch/pull/3550) | the analytic acquisition functions document `best_f` as "either a scalar or a `b`-dim Tensor", but the scalar form was rounded through the default dtype at construction while the Tensor form kept full precision — and Expected Improvement is exponentially sensitive to `best_f`, so with a double model and a large-magnitude incumbent the two forms disagreed by 137 orders of magnitude (EI `7.07e-02` vs `1.51e-139`) — fixes [#3549](https://github.com/meta-pytorch/botorch/issues/3549), self-found by mining the just-merged `make_scipy_bounds` precision fix (#3542) for the same Python-scalar-through-default-dtype class across the acquisition package | 🟢 Open · all local tests green incl. new regression test · Meta CLA signature pending |
+| [#3551 — preserve float64 precision of scalar best_f, tau and constraint bounds](https://github.com/meta-pytorch/botorch/pull/3551) | extends #3550 to the remaining sites of the same class: the qEI/qPI improvement buffers, qLogEI's buffer + `_log_improvement`, and the constrained-acquisition mixin's `con_lower/con_upper/con_both` value buffers (cast to `torch.double` + `.to(means)` casts in the feasibility funnel) — infeasible_cost and risk-measure buffers pattern-flagged but deliberately out of scope (not repro-verified) | 🟢 Open · Meta CLA green at open · awaiting review |
+
+<a name="pytorch"></a>
+
+## <img src="https://github.com/pytorch.png" width="24" alt="PyTorch"> PyTorch (Meta)
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#203846 — make inductor's index_reduce validation match eager](https://github.com/pytorch/pytorch/pull/203846) | Inductor's own decomposition of `aten.index_reduce` checked devices but skipped the shape/dtype checks eager applies, so a scalar `self` with a 1-dim `source` broadcast through the mean path and silently returned `3.5` where eager raises "source tensor shape must match self tensor shape" — fixes [#202938](https://github.com/pytorch/pytorch/issues/202938), reproduced locally through the full raw/eager/aot_eager/inductor matrix after setting up MSVC + Windows SDK for torch.compile on this machine | 🟢 Open · `in progress` — two automated-review rounds processed (blocking rank/SymBool shape-check flaw fixed via the index_copy pattern, source-dim bounds check restored, scatter path collapsed) |
+| [#204077 — remove unsound Partial(max/min) preservation for nan_to_num partial reductions](https://github.com/pytorch/pytorch/pull/204077) | the DTensor op registration preserved a `Partial(max)`/`Partial(min)` shard prop through `nan_to_num`'s amplitude-clamping rewrites, so partial reductions silently returned wrong values (amax 5 vs 0, posinf 5 vs -1 on a Shard(0) tensor) — the three overloads deleted so DTensor materializes to Replicate first, regression test added to the distributed suite; completed the reporter's missing verification (their environment predated the bug) by running the issue's end-to-end repro fail-first on the 2.13 wheel — fixes [#203922](https://github.com/pytorch/pytorch/issues/203922); automated review processed same-session (5 findings implemented, 1 refuted with an empirical repro that disproved its claim) | 🟢 Open · **APPROVED by @aditvenk (DTensor team)** — `ready for review`, at the merge gate awaiting a committer |
+| [#203849 — inductor's index_add has the same missing shape validation](https://github.com/pytorch/pytorch/issues/203849) | the sibling decomposition in the same file skips eager's shape check too: a scalar `self` with a 1-dim `source` silently returns `7.0` where eager raises — found by probing the next op in the family while the index_reduce fix was in CI | 🟡 Issue filed · awaiting `actionable` label · PR queued behind it |
+
+| Bug report | What it documents | Status |
+|---|---|---|
+| [#203631 — SGD silently accepts out-of-range dampening values](https://github.com/pytorch/pytorch/issues/203631) | SGD checks `lr`, `momentum` and `weight_decay` but not `dampening`, so values outside [0, 1] are silently accepted and the momentum buffer extrapolates instead of interpolating — on both the foreach and single-tensor paths; every sibling optimizer already validates its range-bounded parameters — self-found by comparing each optimizer's validators against the parameters its update math actually consumes; community-sharpened: sanchit1707's fixed-point analysis (buf* = 10·(1−d) — silent 15× amplification or sign reversal, not unbounded growth) verified numerically and endorsed | ✅ **Closed as completed** — optimizer maintainer janeyx99 implemented the proposed check verbatim ([#206070](https://github.com/pytorch/pytorch/pull/206070), squashed to main as 77c5f11f): `dampening` outside [0, 1] now raises `ValueError`, verified end-to-end against a nightly carrying the fix |
+| [#204084 — sign/sign_ preserve Partial(max/min) but sign(NaN) = 0 breaks the invariant](https://github.com/pytorch/pytorch/issues/204084) | follow-up from the #204077 verification: `sign(NaN)=0` while `max(sign(0), sign(5))=1`, so the preserved shard prop is unsound for sign too — verified empirically before filing; hardshrink/threshold/relu/round keep NaN so unaffected | ✅ **Closed as completed** — fixed by [#205431](https://github.com/pytorch/pytorch/pull/205431) removing the whole class of NaN-unsound partial pass-through rules; our repro now quoted in the code comment, fix verified against main's table |
+| [#204083 — in-place nan_to_num_ on a Partial(max/min) DTensor still silently unsound](https://github.com/pytorch/pytorch/issues/204083) | follow-up from the #204077 automated review: the in-place path runs silently with the shard prop preserved, giving [5.0, 2.0] vs correct [0.0, 2.0] — a pre-existing defect unchanged by our PR, filed instead of writing the false BC note | ⚪ Closed as covered by #204077 (the silent path only exists on ≤2.13 wheels; removed going forward) |
+
+<a name="actual"></a>
+
+## <img src="https://github.com/actualbudget.png" width="24" alt="Actual Budget"> Actual Budget
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#9416 — reject amounts too large for safe arithmetic on import](https://github.com/actualbudget/actual/pull/9416) | importing a CSV whose amount overflows the safe-integer range crashed the transaction list on render; the import preview now rejects such rows like other unparseable fields — fixes [#9415](https://github.com/actualbudget/actual/issues/9415) | 🟢 Open · all CI green · every review thread resolved · in review |
+| [#9419 — return focus to the input after picking a calendar day](https://github.com/actualbudget/actual/pull/9419) | picking a date in the calendar dropped keyboard focus, forcing mouse-only transaction entry — fixes [#9370](https://github.com/actualbudget/actual/issues/9370) | 🟢 Open · in review |
+
+<a name="agno"></a>
+
+## <img src="https://github.com/agno-agi.png" width="24" alt="agno"> agno
+
+| Bug report | What it documents | Status |
+|---|---|---|
+| [#11414 — `LinearTools.update_issue` rejects its own documented call](https://github.com/agno-agi/agno/issues/11414) | GraphQL `$title: String!` non-null variable bound to `None` — the documented "title unchanged" call always fails; state updates advertised but impossible | 🟡 Reported · community contributor implementing; our fix + 6 tests staged |
+| [#11415 — `custom_scrape_website` returns field names instead of scraped data](https://github.com/agno-agi/agno/issues/11415) | dict-key iteration returned the query's schema instead of the page content; also repaired the module's broken test fixtures and revived a maintainer-skipped test | 🟡 Reported · community contributor implementing; our fix + tests staged |
+| [#11421 — toolkit HTTP calls without a timeout can hang the agent thread](https://github.com/agno-agi/agno/issues/11421) | `requests` call sites in 2 toolkits wait forever on a degraded upstream — scope corrected after a community fact-check confirmed Bright Data/Serply were already fixed | 🟡 Reported · handed to a community contributor with the corrected scope |
+
+<a name="aws-amplify"></a>
+
+## <img src="https://github.com/aws-amplify.png" width="24" alt="AWS Amplify"> AWS Amplify (JavaScript)
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#15022 — encode UTF-8 bytes in the OAuth customState helpers](https://github.com/aws-amplify/amplify-js/pull/15022) | `urlSafeEncode` emitted a variable number of hex digits per code unit while `urlSafeDecode` always read 2 — any `signInWithRedirect` custom state above `U+00FF` (Polish, Greek, Arabic, CJK, emoji) came back corrupted and broke `JSON.parse` of the `customOAuthState` Hub event; v5-stable side of [#15019](https://github.com/aws-amplify/amplify-js/issues/15019) | 🟢 Open · on v5-stable · 14 tests, ASCII byte-for-byte identical · nudged 11-30: CI awaiting the first-contribution workflow approval |
+| [#15031 — store the EventBuffer flush interval so release() can clear it](https://github.com/aws-amplify/amplify-js/pull/15031) | `startEventLoop()` discarded the `setInterval` handle, so `release()` cleared nothing and every analytics buffer since 2023 kept ticking forever — `getEventBuffer` releases buffers on every session-identity or credentials change, so each released session leaked a live interval and its whole closure; one-line fix, shared by Kinesis/Firehose/Pinpoint — fixes [#15030](https://github.com/aws-amplify/amplify-js/issues/15030) | 🟢 Open · failing-first proven (`jest.getTimerCount()` 1→0 after release) · analytics suite 125 green · changeset included |
+
+<a name="crewai"></a>
+
+## <img src="https://github.com/crewAIInc.png" width="24" alt="crewAI"> crewAI
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#8845 — store sqlite checkpoint data as plain text](https://github.com/crewAIInc/crewAI/pull/8845) | checkpoint writes crash on SQLite < 3.45 (`no such function: jsonb`) — fixes [#8843](https://github.com/crewAIInc/crewAI/issues/8843) | 🟢 Open · CI green · in review |
+| [#8848 — publish JSON checkpoints atomically](https://github.com/crewAIInc/crewAI/pull/8848) | interrupted writes left truncated/corrupt checkpoint files — fixes [#8846](https://github.com/crewAIInc/crewAI/issues/8846) | 🟢 Open · CI green · in review |
+| [#8849 — tolerate malformed tool-call arguments in history replay](https://github.com/crewAIInc/crewAI/pull/8849) | uncaught `JSONDecodeError` crash replaying Anthropic/Bedrock conversations — fixes [#8847](https://github.com/crewAIInc/crewAI/issues/8847) | 🟢 Open · CI green · in review |
+
+<a name="weathergen"></a>
+
+## <img src="https://github.com/ecmwf.png" width="24" alt="ECMWF"> ECMWF WeatherGenerator
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#3028 — TrainLogger takes run_id and results path instead of the global config](https://github.com/ecmwf/WeatherGenerator/pull/3028) | the training logger held the entire global config object but only ever read the run id from it — now it takes the two parameters it needs and can be used standalone — fixes the remaining scope of [#1213](https://github.com/ecmwf/WeatherGenerator/issues/1213) | ⚪ Closed unmerged — the maintainer swept external PRs; the repo no longer accepts outside pull requests |
+| [#3030 — fix legacy metrics lookup level](https://github.com/ecmwf/WeatherGenerator/pull/3030) | the metrics-file backwards-compatibility branch probed a path no released version ever wrote, so reading any pre-rename run crashed with `FileNotFoundError` instead of using the compat file — fixes [#3029](https://github.com/ecmwf/WeatherGenerator/issues/3029), a self-found bug traced through the #601/#1831 history | ⚪ Closed unmerged — same external-PR sweep |
+| [#3032 — fix bare-path config entries in compare_run_configs](https://github.com/ecmwf/WeatherGenerator/pull/3032) | the config-comparison tool's bare-path format crashed with a doubled directory path ever since a config-loader fix changed `model_path` semantics — fixes [#3031](https://github.com/ecmwf/WeatherGenerator/issues/3031), self-found and reproduced end-to-end before filing | ⚪ Closed unmerged — same external-PR sweep |
+
+<a name="fastmcp"></a>
+
+## <img src="https://github.com/PrefectHQ.png" width="24" alt="fastmcp"> fastmcp
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#6180 — decode RFC 6901 escapes when extracting `$defs` names](https://github.com/PrefectHQ/fastmcp/pull/6180) | JSON-pointer-escaped schema names broke schema extraction — fixes [#6034](https://github.com/PrefectHQ/fastmcp/issues/6034) | ✅ Merged — maintainer finalized the branch himself before merging |
+| [#6185 — keep `tools/list` working when a root `$ref` resolves to a boolean schema](https://github.com/PrefectHQ/fastmcp/pull/6185) | whole-server tools listing crashed on valid schemas — fixes [#6125](https://github.com/PrefectHQ/fastmcp/issues/6125) | ✅ Merged |
+| [#6187 — support non-identifier variables in URI templates](https://github.com/PrefectHQ/fastmcp/pull/6187) | `{$top}`-style template variables never matched or forwarded; Unicode word characters that identifiers reject also disabled templates | ✅ Merged |
+| [#6214 — apply tool transforms before tag filters on single servers](https://github.com/PrefectHQ/fastmcp/pull/6214) | tags added by a server's `tools` config were invisible to `include_tags`/`exclude_tags` on single-server MCPConfigs — fixes [#6196](https://github.com/PrefectHQ/fastmcp/issues/6196) | ✅ Merged |
+| [#6188 — keep result hydration faithful for union coercions](https://github.com/PrefectHQ/fastmcp/pull/6188) | `0 → False`-style coercions silently replaced typed results; final guard also preserves schema-intended `format: json` decodes and rejects precision-losing timestamp truncation | 🟡 Open · survived three adversarial review rounds with same-session fixes · refreshed onto current main (42+10 tests green on the rebased head) · gate failing pending [#6136](https://github.com/PrefectHQ/fastmcp/issues/6136) assignment — the bot now keeps the PR open |
+| [#6440 — compare pinned tool versions PEP 440-normalized against the listed version](https://github.com/PrefectHQ/fastmcp/pull/6440) | calling a versioned tool by an equivalent version spelling (`"1"` for a listed `"1.0"`) ran the listed tool but silently skipped output-schema hydration and result revalidation, because the client compared versions as strings while the server matches PEP 440-normalized — fixes [#6439](https://github.com/PrefectHQ/fastmcp/issues/6439) | 🔒 Bot-closed under the require-issue-link gate — auto-reopens if [#6439](https://github.com/PrefectHQ/fastmcp/issues/6439) is assigned |
+| [#6585 — skip yanked releases in the PyPI version check](https://github.com/PrefectHQ/fastmcp/pull/6585) | `_fetch_latest_version` takes max() over PyPI's `releases` map including yanked releases — pip/uv refuse to resolve a fully-yanked release, so one yank makes the CLI upgrade notice recommend an uninstallable version indefinitely (sharpest in prerelease mode where RC yanks are routine; latent today — verified live: 149 releases, none yanked). Releases whose every file is yanked are skipped; empty file lists and partial yanks kept (safe direction) — fail-first: 2 tests red on main, 30/30 green on the branch — fixes [#6584](https://github.com/PrefectHQ/fastmcp/issues/6584), filed by us | 🔒 Bot-closed under the require-issue-link gate — auto-reopens if [#6584](https://github.com/PrefectHQ/fastmcp/issues/6584) is assigned |
+
+| Bug report | What it documents | Status |
+|---|---|---|
+| [#6584 — the PyPI version check can recommend a yanked (unresolvable) release](https://github.com/PrefectHQ/fastmcp/issues/6584) | the max() over PyPI's releases map ignores yank status, which pip's resolver drops during resolution — the mismatch makes an uninstallable version look installable to the upgrade nag; filed with the live verification (149 releases, none yanked today) | 🟡 Filed — awaiting triage; fix open as [#6585](https://github.com/PrefectHQ/fastmcp/pull/6585) (bot-gated until assignment) |
+
+<a name="layer5"></a>
+
+## <img src="https://github.com/layer5io.png" width="24" alt="layer5"> layer5
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#8277 — case-study banner fits its container on mobile](https://github.com/layer5io/layer5/pull/8277) | logo/graphic overflowed on small viewports — fixes [#8272](https://github.com/layer5io/layer5/issues/8272) | ⚪ Closed unmerged — the same fix landed on master through another PR, leaving this diff empty; issue #8272 closed completed |
+| [#8278 — pricing cards reference real tier names](https://github.com/layer5io/layer5/pull/8278) | bylines named tiers that don't exist (“Free”, “Team”) — fixes [#8258](https://github.com/layer5io/layer5/issues/8258) | 🟡 Two reviews converge — tier names confirmed (Personal for the Team cards; Team Designer and Team Operator for Enterprise), arrow fix pushed (4cddc4ed1); awaiting merge |
+| [#8279 — Sistent icons docs: valid imports, preview matches snippet](https://github.com/layer5io/layer5/pull/8279) | docs snippet imported non-existent exports; preview didn't match the code — fixes [#8257](https://github.com/layer5io/layer5/issues/8257) | ⚪ Reviewed "no changes needed" · closed in favor of the maintainer-assigned [#8291](https://github.com/layer5io/layer5/pull/8291), which merged |
+| [#8280 — Heading 1 design token stays in viewport on mobile](https://github.com/layer5io/layer5/pull/8280) | 6rem default heading overflowed phones — fixes [#8267](https://github.com/layer5io/layer5/issues/8267) | ⚪ Closed as duplicate — #8364, merged Nov 26, already fixes #8267; closer thanked the root-cause write-up |
+| [#8281 — carousel arrows visible and clickable on mobile](https://github.com/layer5io/layer5/pull/8281) | arrows flickered, clipped off-screen at ≤ 850px — fixes [#8275](https://github.com/layer5io/layer5/issues/8275) | ✅ Merged — approved by tejaswiverma121-byte and Parth Gartan, merged Nov 26 (first layer5 merge) |
+
+<a name="mem0"></a>
+
+## <img src="https://github.com/mem0ai.png" width="24" alt="mem0"> mem0
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#7795 — close owned pgvector connection pools on `Memory.close()`](https://github.com/mem0ai/mem0/pull/7795) | long-running hosts ran out of Postgres connections; now self-contained: `PGVector.close()` + ownership tracking + the `Memory.close()` wiring + a live-server regression test — fixes [#7771](https://github.com/mem0ai/mem0/issues/7771). Verified in production by the issue reporter | 🔒 Bot-closed under the issue-triage gate — auto-reopens if [#7771](https://github.com/mem0ai/mem0/issues/7771) is accepted |
+| [#7797 — apply every operator on multi-operator Qdrant filters (TS SDK)](https://github.com/mem0ai/mem0/pull/7797) | `ne`/`nin` merged into one clause; `AND` branches overwrote each other — fixes [#7762](https://github.com/mem0ai/mem0/issues/7762) | 🔒 Bot-closed under the issue-triage gate — auto-reopens if [#7762](https://github.com/mem0ai/mem0/issues/7762) is accepted |
+| [#7808 — honor explicitly configured default user_id in the Hermes plugin](https://github.com/mem0ai/mem0/pull/7808) | placeholder-collapse made an explicitly chosen default pool unreachable; gateway-native ids stranded memories — fixes [#7799](https://github.com/mem0ai/mem0/issues/7799) | 🔒 Bot-closed under the issue-triage gate — auto-reopens if [#7799](https://github.com/mem0ai/mem0/issues/7799) is accepted |
+
+<a name="nicegui"></a>
+
+## <img src="https://github.com/zauberzeug.png" width="24" alt="NiceGUI"> NiceGUI
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#6468 — fix missing Torus export from the scene objects package](https://github.com/zauberzeug/nicegui/pull/6468) | `Torus` shipped in 3.19.0 with a scene method but the objects package forgot the import and `__all__` entry, so the documented import path raised `ImportError` | ⚪ Closed — same fix already open as [#6461](https://github.com/zauberzeug/nicegui/pull/6461) by the issue reporter and scheduled for 4.1 |
+
+<a name="ollama"></a>
+
+## <img src="https://github.com/ollama.png" width="24" alt="ollama-python"> ollama-python
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#784 — skip blank lines in streaming NDJSON responses](https://github.com/ollama/ollama-python/pull/784) | a blank line anywhere in a streamed body (proxies, compatible servers re-chunking responses) crashed `generate(stream=True)` / `chat(stream=True)` with a raw `JSONDecodeError` | 🟡 Open · awaiting review |
+| [#785 — union tool parameter types serialize as a JSON Schema type array](https://github.com/ollama/ollama-python/pull/785) | union parameter types produced an invalid comma-joined `type` (`"string, integer"`), nondeterministically ordered | 🟡 Open · awaiting review |
+| [#786 — `Message.get` aligned with `__contains__` semantics](https://github.com/ollama/ollama-python/pull/786) | declared-but-unset fields returned `None` instead of the caller's default, and non-field names leaked through `.get()` | 🟡 Open · awaiting review |
+| [#788 — `ResponseError` survives non-object JSON error bodies](https://github.com/ollama/ollama-python/pull/788) | a gateway/proxy error body of `null`, `[]`, or a bare JSON string crashed error construction with `AttributeError`, masking the real HTTP failure | 🟡 Open · awaiting review |
+
+| Bug report | What it documents | Status |
+|---|---|---|
+| [#787 — `Tool.model_dump()` leaks the `defs` field name instead of `$defs`](https://github.com/ollama/ollama-python/issues/787) | verified serialization asymmetry between direct dumps and request-path dumps; two fix options documented for maintainers | 🟡 Awaiting maintainer decision — PR offered |
+
+<a name="pypdf"></a>
+
+## <img src="https://github.com/py-pdf.png" width="24" alt="pypdf"> pypdf
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#4353 — guard the remaining non-dictionary /Resources accesses](https://github.com/py-pdf/pypdf/pull/4353) | two code paths (font listing and inline-image color-space lookup) still crashed with `TypeError` when `/Resources` was not a dictionary — the same robustness class fixed twice elsewhere in the codebase — fixes [#4352](https://github.com/py-pdf/pypdf/issues/4352), a self-found bug located by mining that repeated fix pattern | ✅ Merged — after the full review cycle: coverage requested and covered, five maintainer suggestions applied (two test-proven corrections to the suggestions themselves) |
+| [#4420 — raise PdfReadError for a non-array trailer /ID](https://github.com/py-pdf/pypdf/pull/4420) | a corrupted trailer whose `/ID` entry is a non-array value (e.g. a bare string) is silently exposed inside the document instead of raising a read error — now a clean `PdfReadError` with probe tables — fixes [#4418](https://github.com/py-pdf/pypdf/issues/4418), filed by us | ✅ Merged — stefan approved and merged (2026-11-22, commit 41c04f6a) after three review rounds, merging main onto the branch himself before the approval; issue #4418 closed completed |
+| [#4475 — resolve indirect /Info entries in the metadata properties](https://github.com/py-pdf/pypdf/pull/4475) | `DictionaryObject.get()` returns indirect `/Info` entries unresolved, so every metadata property except `title` returned None for values the document carries (author/subject/creator/producer/keywords/both dates) and the `*_raw` properties leaked `IndirectObject` — the read-side remainder of historical #1183, proven with a hand-built computed-xref PDF on main 7.1.1; entries are resolved in `metadata`'s copy loop (one spot, all 14 properties) — 14 parametrized cases red on main, green on the branch. Martin Thoma (lead) reviewed within ~5h; his crash-regression catch (undefined refs: `get_object` returns None, never raises) fixed same-session along with his two parametrized tests adopted verbatim | 🟢 Open · lead-reviewed, all findings handled · awaiting maintainer decision on [#4474](https://github.com/py-pdf/pypdf/issues/4474)'s keep/close |
+
+| Bug report | What it documents | Status |
+|---|---|---|
+| [#4474 — indirect /Info entries make every metadata property but `title` return None](https://github.com/py-pdf/pypdf/issues/4474) | the spec allows indirect text strings in `/Info`; filed with the computed-xref probe and the full property matrix | 🟡 Open — stefan asked for a real-world sample: 181 real-world PDFs scanned, zero indirect /Info entries (honest result posted); keep/close handed to maintainers |
+| [#4462 — FloatObject NaN/Infinity crash at serialization time](https://github.com/py-pdf/pypdf/issues/4462#issuecomment-6995769649) | `repr(NaN)` raises ValueError and `repr(inf)` OverflowError at `myrepr()` (`int(log10(abs(self)))` with no isfinite guard) — confirmed on 6.14.2 with the stronger round-trip evidence: one non-finite number makes a readable document unserializable via `write_to_stream`; the raw-token framing was corrected after stefan's challenge (the vector is programmatic — numpy pipelines produce inf without raising) | 🟢 Confirmed — verified repro posted; small isfinite-guard PR offered, fires on maintainer acceptance |
+
+<a name="powertools"></a>
+
+## <img src="https://github.com/aws-powertools.png" width="24" alt="Powertools"> Powertools for AWS Lambda (Python)
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#8757 — ignore malformed `POWERTOOLS_PARAMETERS_MAX_AGE` instead of crashing](https://github.com/aws-powertools/powertools-lambda-python/pull/8757) | an empty or non-integer cache-TTL environment variable raised a raw `ValueError` from all 12 Parameters/Secrets/AppConfig entry points before any AWS call; now warns and falls back to the documented default per the project's compatibility ADR — fixes [#8747](https://github.com/aws-powertools/powertools-lambda-python/issues/8747) | ✅ Merged — maintainer ran the whole parameters suite on develop before approving; released in v3.41.0, credited by name in the release notes |
+
+<a name="rai-toolkit"></a>
+
+## <img src="https://github.com/wandb.png" width="24" alt="rai-toolkit"> rai-toolkit (Weights & Biases)
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#130 — report model-ref load failures without a traceback](https://github.com/wandb/rai-toolkit/pull/130) | `rai assess <model-ref>` crashed with raw Python tracebacks for malformed refs, missing modules, and missing classes — now a clean input error, while a valid model's own factory or constructor failures keep their original exception and traceback | ✅ Merged — after a full human review cycle: changes requested on the exception boundary, corrected to the maintainer's spec, approved |
+
+<a name="reflex"></a>
+
+## <img src="https://github.com/reflex-dev.png" width="24" alt="reflex"> reflex
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#7701 — keep literal `reflex.Var` tag text from hanging or corrupting string vars](https://github.com/reflex-dev/reflex/pull/7701) | any string prop containing literal `<reflex.Var>…</reflex.Var>` text hung the compiler in an infinite loop, crashed with `KeyError`/`IndexError`, or silently lost the text in rendered output | ⚪ Closed by the maintainer — approach declined (no use case for the syntax); accepted gracefully |
+| [#7703 — `rx.asset(shared=True)` crash on Windows without Developer Mode](https://github.com/reflex-dev/reflex/pull/7703) | symlink creation denied → whole app failed to compile; fix falls back to hardlink, then to a writable copy, keeping later compiles replaceable | 🟡 Open · passed three rounds of automated review · awaiting human review |
+| [#7704 — remove unused `path_ops.ln`](https://github.com/reflex-dev/reflex/pull/7704) | the public path helper did the exact opposite of `ln -s` semantics; the maintainer, on review, preferred removing it once the zero-callers search was confirmed — the PR was converted to the removal with a breaking-change changelog note | 🟡 Open · converted to removal on the maintainer's review · awaiting merge |
+| [#7707 — drop the f-string Var marker from array ref names](https://github.com/reflex-dev/reflex/pull/7707) | the array ref formatter folded a per-run hash into compiled ref names, defeating reproducible builds — follow-up to #7691 | ✅ Merged by the maintainer |
+
+| Bug report | What it documents | Status |
+|---|---|---|
+| [#7705 — hardlink/copy fallback assets aren't cleaned up when sources vanish](https://github.com/reflex-dev/reflex/issues/7705) | design question with three solution options; tracked in the project's internal backlog (ENG-13670) | 🟡 Awaiting maintainer decision |
+
+<a name="simple-invoicing"></a>
+
+## <img src="https://github.com/nikhilb2.png" width="24" alt="simple_invoicing"> simple_invoicing
+
+| Pull request | What it fixes | Status |
+|---|---|---|
+| [#677 — reject whitespace-only API key names](https://github.com/nikhilb2/simple_invoicing/pull/677) | `POST /api/api-keys/` saved a name of only spaces as an empty string; now returns 422 | ✅ Merged — within the hour of opening |
+| [#678 — reject blank units and unknown statuses on product update](https://github.com/nikhilb2/simple_invoicing/pull/678) | product updates silently accepted a blank unit and any status string; now reuses the create-path unit validation and bounds status to active/inactive with 422s | ✅ Merged — the same day, after addressing a maintainer change request with the requested API-level test |
+
+---
+
+*This page is the running index — every status above is live-verified against the GitHub API before each update. Reviews, merges and closures move the numbers in the header.*
+
+**Open to internships and entry-level backend / infrastructure roles** · [GitHub](https://github.com/AP24110011695) · [LinkedIn](https://www.linkedin.com/in/ayush-kumar-saha-5126b6379)| 🟢 Open · **approved by afontaine-invn** · awaiting maintainer merge |
