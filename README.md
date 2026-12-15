@@ -2,7 +2,7 @@
 
 I find and fix real bugs in production open-source projects — by reading the code, writing the failing test first, and shipping small, reviewed changes. Everything on this page is real and linked.
 
-**46 pull requests merged** · **32 projects** · **23 code reviews of other contributors' PRs (13 approvals; 15 reviewed PRs subsequently merged)** — across PyPA, Apache, CNCF, Linux Foundation, Meta, AWS, ECMWF and Weights & Biases
+**46 pull requests merged** · **32 projects** · **23 code reviews of other contributors' PRs (13 approvals — 15 of the reviewed PRs have since merged)** — across PyPA, Apache, CNCF, the Linux Foundation, Meta, AWS, ECMWF and Weights & Biases
 
 Languages & domains: Python · Go · Java · Rust · C/C++ · TypeScript — CLI tooling, PDF parsing, ML infrastructure, data formats, CI & packaging, monitoring, pub-sub messaging
 
@@ -12,18 +12,29 @@ Status legend: ✅ merged / approved · 🟢 open, in review · 🟡 waiting on 
 
 ## Highlights
 
-**Resume-ready contribution summary**
+**[pipx (PyPA) — refuse environments that lost their record](https://github.com/pypa/pipx/pull/2423)**
+`pipx repair` reported environments whose metadata a killed install had lost as "healthy" (exit 0), while the project's own reinstall flow refuses them — so a user following `pipx list`'s fix advice got a silent no-op. Self-found by auditing the killed-install hardening series for the command its changelog promised but never wired. **Approved by the maintainer within the hour, merged the same night.**
 
-- **46 merged pull requests across 32 projects**, plus **23 reviews of other contributors' PRs** (13 approvals; 15 reviewed PRs subsequently merged).
-- **Zephyr RTOS:** Fixed interrupt-lock leaks in GPIO, USB and Xen error paths; hardened MQTT packet validation and reset stale session state and topic aliases across reconnects. ([MQTT packet validation #125667](https://github.com/zephyrproject-rtos/zephyr/pull/125667) · [topic-alias reset #125909](https://github.com/zephyrproject-rtos/zephyr/pull/125909))
-- **Apache Iceberg (PyIceberg):** Fixed Decimal and Parquet metrics edge cases, validated JSON value types, corrected Unicode truncation bounds, and guarded invalid schema-update operations. ([JSON validation #4751](https://github.com/apache/iceberg-python/pull/4751) · [schema-update guard #4790](https://github.com/apache/iceberg-python/pull/4790))
-- **osquery (Linux Foundation):** Added bounds checks before typed netlink payload reads, validated malformed Prometheus-target configuration, and hardened truncated Shellbag records. ([netlink bounds #9283](https://github.com/osquery/osquery/pull/9283) · [config validation #9322](https://github.com/osquery/osquery/pull/9322))
-- **PyPA & FastMCP:** Improved cibuildwheel configuration validation and CI runner disk cleanup; fixed pipx recovery/version selection and FastMCP JSON Schema, tool-filtering and yanked-release handling. ([cibuildwheel CI #3057](https://github.com/pypa/cibuildwheel/pull/3057) · [FastMCP #6585](https://github.com/PrefectHQ/fastmcp/pull/6585))
-- **AWS Lambda Powertools:** Hardened Parameters/Secrets/AppConfig against malformed cache-TTL configuration; released in **v3.41.0** with contributor credit. ([#8757](https://github.com/aws-powertools/powertools-lambda-python/pull/8757))
-- **Apache Pulsar & Superset:** Fixed empty-value parsing and malformed deeply nested date expressions; also contributed date-range phrase handling. ([Pulsar #27375](https://github.com/apache/pulsar/pull/27375) · [Superset #46040](https://github.com/apache/superset/pull/46040))
-- **Test-first contributions:** Reproduce defects on upstream base branches, add regression tests, address maintainer feedback, and verify fixes before merge.
+**[pipx (PyPA) — report existing PATH entries accurately](https://github.com/pypa/pipx/pull/2431)**
+Every repeat `pipx ensurepath` run claimed it had appended directories to PATH when they were already there — reporting a change that never happened and pointing users at `--force` for nothing. **Merged by the lead maintainer with the `bug` label, 27 checks green.**
 
-[Full contribution ledger and PR links](https://github.com/AP24110011695/open-source-contribution)
+**[pypdf — guard the remaining non-dictionary /Resources accesses](https://github.com/py-pdf/pypdf/pull/4353)**
+Two code paths still crashed with `TypeError` on malformed PDFs — the same robustness class the project had already fixed twice elsewhere; located by mining that repeated fix pattern for unfixed siblings. **Merged after the full review cycle** — coverage requested and covered, five maintainer suggestions applied, two of them test-proven corrections to the suggestions themselves.
+
+**[AWS Lambda Powertools — tolerate a malformed parameters cache-TTL environment variable](https://github.com/aws-powertools/powertools-lambda-python/pull/8757)**
+An empty or non-integer `POWERTOOLS_PARAMETERS_MAX_AGE` crashed all 12 parameters entry points before any AWS call; now warns and falls back to the documented default. **Merged after the maintainer ran the whole parameters suite himself** — released in [v3.41.0](https://github.com/aws-powertools/powertools-lambda-python/releases/tag/v3.41.0), credited by name in the release notes.
+
+**[fastmcp — keep tools/list working when a root $ref resolves to a boolean schema](https://github.com/PrefectHQ/fastmcp/pull/6185)**
+A valid JSON Schema (`$ref` resolving to `true`/`false`) crashed whole-server tool listing during client init. **Merged with two sibling fixes in the same batch** — URI-template variables and tag-filter ordering — four merges in one day.
+
+**[Zephyr RTOS — unlock interrupts on invalid pin configurations](https://github.com/zephyrproject-rtos/zephyr/pull/124927)**
+Two GPIO drivers returned `-ENOTSUP` from their configure callbacks with interrupts still locked — freezing the system on malformed pin configs. Found by scanning every `irq_lock()` error path in `drivers/` after the same freeze bug was fixed in two DMA drivers a day apart. **First contribution to the project — approved by two maintainers, merged by Anas Nashif, backport to the stable branch requested.**
+
+**[rai-toolkit (Weights & Biases) — report model-ref load failures without a traceback](https://github.com/wandb/rai-toolkit/pull/130)**
+`rai assess <model-ref>` answered malformed refs, missing modules and missing classes with raw Python tracebacks; now a clean input error, while a valid model's own failures keep their original traceback. **Merged after a full human review cycle** — changes requested on the exception boundary, corrected to the maintainer's spec, approved.
+
+**[reflex — drop the f-string Var marker from array ref names](https://github.com/reflex-dev/reflex/pull/7707)**
+The array ref formatter folded a per-run hash into compiled ref names, defeating reproducible builds. **Approved and merged by the maintainer.**
 
 ---
 
