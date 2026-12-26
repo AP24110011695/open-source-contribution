@@ -114,8 +114,8 @@ I also review pull requests from other contributors. An approval from me means I
 
 | Bug report | What it documents | Status |
 |---|---|---|
-| [#3039 — environment values with an escaped dollar followed by the same variable expand at the wrong position](https://github.com/pypa/cibuildwheel/issues/3039) | `\$X$X` in one word expands to `y$X` where bash produces `$Xy` — the leftmost-occurrence `replace()` targets the part's text, not its position; filed with a bash ground-truth probe table | 🟡 Filed — the lead maintainer raised the positional-mapping fix upstream in bashlex ([#102](https://github.com/idank/bashlex/pull/102)); community PR [#3041](https://github.com/pypa/cibuildwheel/pull/3041) (reviewed by us) holds until it lands; our staged fix parked as documented backup |
-| [#3046 — overrides silently ignore global-only options](https://github.com/pypa/cibuildwheel/issues/3046) | `build`/`skip`/`test-skip`/`enable` under an overrides section are accepted and never applied — the docs promise they "cannot be set in an overrides section" but nothing enforces it | 🟡 Filed — awaiting maintainer decision (enforcement = behavior change) |
+| [#3039 — environment values with an escaped dollar followed by the same variable expand at the wrong position](https://github.com/pypa/cibuildwheel/issues/3039) | `\$X$X` in one word expands to `y$X` where bash produces `$Xy` — the leftmost-occurrence `replace()` targets the part's text, not its position; filed with a bash ground-truth probe table | ⚪ Closed — not planned (no longer actively working on this); community PR [#3041](https://github.com/pypa/cibuildwheel/pull/3041) (reviewed by us) tracked upstream bashlex [#102](https://github.com/idank/bashlex/pull/102) |
+| [#3046 — overrides silently ignore global-only options](https://github.com/pypa/cibuildwheel/issues/3046) | `build`/`skip`/`test-skip`/`enable` under an overrides section are accepted and never applied — the docs promise they "cannot be set in an overrides section" but nothing enforces it | ⚪ Closed — not planned (no longer actively working on this) |
 | [#3048 — unknown host machine crashes native_arch with a raw ValueError](https://github.com/pypa/cibuildwheel/issues/3048) | hosts like loongarch64 hit an unhandled machine string — filed with the crash trace | ⚪ Closed — completed via our merged [#3049](https://github.com/pypa/cibuildwheel/pull/3049) |
 | [#3058 — linux_313 test job fails with `no space left on device` on Azure hosted runners](https://github.com/pypa/cibuildwheel/issues/3058) | diagnostic filed with the full evidence chain (Azure build timeline + task log + failure window: green through 11-17, consistently failing since, reruns don't fix) | ⚪ Closed — completed via our merged [#3057](https://github.com/pypa/cibuildwheel/pull/3057); the first post-merge main build is green |
 
@@ -250,7 +250,7 @@ I also review pull requests from other contributors. An approval from me means I
 
 | Bug report | What it documents | Status |
 |---|---|---|
-| [#30891 — ApplicationSet: post-generator selector silently fails to match numeric params](https://github.com/argoproj/argo-cd/issues/30891) | scientific-notation rendering of float64 generator params breaks selector equality; scoping analysis posted with exact line refs (non-goTemplate paths stringify at the generator level = separate follow-up decision) | 🟡 Filed — fix open as #30892 |
+| [#30891 — ApplicationSet: post-generator selector silently fails to match numeric params](https://github.com/argoproj/argo-cd/issues/30891) | scientific-notation rendering of float64 generator params breaks selector equality; scoping analysis posted with exact line refs (non-goTemplate paths stringify at the generator level = separate follow-up decision) | ⚪ Closed — not planned (no longer actively working on this); fix PR [#30892](https://github.com/argoproj/argo-cd/pull/30892) remains open |
 | [#31042 — ApplicationSet: Azure DevOps SCM provider returns corrupted error (%!w(<nil>))](https://github.com/argoproj/argo-cd/issues/31042) | the #30981 sibling in the Azure DevOps provider — the same check-and-return-then-`%w` pattern renders a guaranteed-nil error into `%!w(<nil>)` on odd payloads; filed with the verified mechanism | ⚪ Closed — completed via the claimed contributor's PR [#31131](https://github.com/argoproj/argo-cd/pull/31131) (closed 11-25); the handover ran its full course |
 
 <a name="dapr"></a>
@@ -259,7 +259,7 @@ I also review pull requests from other contributors. An approval from me means I
 
 | Bug report | What it documents | Status |
 |---|---|---|
-| [kit #179 — ISO 8601 duration parser accepts overflowing and negative components](https://github.com/dapr/kit/issues/179) | the parser accepts hours far beyond any sane range and negative durations — downstream the scheduler builds `@every` intervals from them, a `uint32` truncation fires, and negative repeat counts never decrement; filed with a probe table after checking the project's four open parser issues for overlap | 🟡 Filed — fix PR staged behind the in-flight parser PRs |
+| [kit #179 — ISO 8601 duration parser accepts overflowing and negative components](https://github.com/dapr/kit/issues/179) | the parser accepts hours far beyond any sane range and negative durations — downstream the scheduler builds `@every` intervals from them, a `uint32` truncation fires, and negative repeat counts never decrement; filed with a probe table after checking the project's four open parser issues for overlap | ⚪ Closed — not planned (no longer actively working on this) |
 | [#11056 — actor reminder/timer APIs panic on a `null` body](https://github.com/dapr/dapr/issues/11056#issuecomment-6691551369) | confirmed the reporter's crash with a unit probe at both panic sites and pinned the mechanism: a `*struct` unmarshal target becomes nil on JSON `null`, then a field dereference panics | ⚪ Closed — completed via PR [#11101](https://github.com/dapr/dapr/pull/11101) (which landed the endorsed unmarshal fix) |
 | [#11050 — an unknown CEL expression identifier hangs daprd in an infinite compile loop](https://github.com/dapr/dapr/issues/11050#issuecomment-6691611633) | confirmed with a probe that never returns: a compile error shares its message prefix with the "missing variable" path, so the expression recompiles forever — affects pubsub routing rules and circuit-breaker expressions | 🟢 Confirmed — repro + mechanism posted |
 | [#11032 — outbox PublishInternal panics on multi-projection transactions](https://github.com/dapr/dapr/issues/11032#issuecomment-6745667701) | confirmed with an in-package probe running the issue's exact 4-operation batch: the strip loop mutates `operations` while ranging over it — each in-place shift reassigns the slice to a narrower view, so a later iteration dies with `slice bounds out of range [4:2]` and entries are skipped along the way | 🟢 Confirmed — repro + mechanism posted |
@@ -278,7 +278,7 @@ I also review pull requests from other contributors. An approval from me means I
 
 | Bug report | What it documents | Status |
 |---|---|---|
-| [#8811 — reference: CumSum and Sum produce wrong float16 results while the true value is representable](https://github.com/onnx/onnx/issues/8811) | the reduction siblings of the fixed normalization ops still accumulate in the input dtype — float16 CumSum/Sum lose precision or overflow where float32 accumulation would keep the exact result; filed with failing-first probes | 🟢 Filed — fix open as [#8890](https://github.com/onnx/onnx/pull/8890) · awaiting review |
+| [#8811 — reference: CumSum and Sum produce wrong float16 results while the true value is representable](https://github.com/onnx/onnx/issues/8811) | the reduction siblings of the fixed normalization ops still accumulate in the input dtype — float16 CumSum/Sum lose precision or overflow where float32 accumulation would keep the exact result; filed with failing-first probes | ⚪ Closed — not planned (no longer actively working on this); fix PR [#8890](https://github.com/onnx/onnx/pull/8890) remains open |
 
 <a name="osquery"></a>
 
@@ -293,7 +293,7 @@ I also review pull requests from other contributors. An approval from me means I
 
 | Bug report | What it documents | Status |
 |---|---|---|
-| [#9359 — make shellbag traversal injectable for malformed-record tests](https://github.com/osquery/osquery/issues/9359) | follow-up from review of #9286: inject a registry key source so tests can prove malformed children are skipped, siblings continue, and recursive paths are restored correctly | 🟢 Open · follow-up PR offered |
+| [#9359 — make shellbag traversal injectable for malformed-record tests](https://github.com/osquery/osquery/issues/9359) | follow-up from review of #9286: inject a registry key source so tests can prove malformed children are skipped, siblings continue, and recursive paths are restored correctly | ⚪ Closed — not planned (no longer actively working on this) |
 
 
 <a name="zephyr"></a>
@@ -333,7 +333,7 @@ I also review pull requests from other contributors. An approval from me means I
 |---|---|---|
 | [#203846 — make inductor's index_reduce validation match eager](https://github.com/pytorch/pytorch/pull/203846) | Inductor's own decomposition of `aten.index_reduce` checked devices but skipped the shape/dtype checks eager applies, so a scalar `self` with a 1-dim `source` broadcast through the mean path and silently returned `3.5` where eager raises "source tensor shape must match self tensor shape" — fixes [#202938](https://github.com/pytorch/pytorch/issues/202938), reproduced locally through the full raw/eager/aot_eager/inductor matrix after setting up MSVC + Windows SDK for torch.compile on this machine | 🟢 Open · `in progress` — two automated-review rounds processed (blocking rank/SymBool shape-check flaw fixed via the index_copy pattern, source-dim bounds check restored, scatter path collapsed) |
 | [#204077 — remove unsound Partial(max/min) preservation for nan_to_num partial reductions](https://github.com/pytorch/pytorch/pull/204077) | the DTensor op registration preserved a `Partial(max)`/`Partial(min)` shard prop through `nan_to_num`'s amplitude-clamping rewrites, so partial reductions silently returned wrong values (amax 5 vs 0, posinf 5 vs -1 on a Shard(0) tensor) — the three overloads deleted so DTensor materializes to Replicate first, regression test added to the distributed suite; completed the reporter's missing verification (their environment predated the bug) by running the issue's end-to-end repro fail-first on the 2.13 wheel — fixes [#203922](https://github.com/pytorch/pytorch/issues/203922); automated review processed same-session (5 findings implemented, 1 refuted with an empirical repro that disproved its claim) | 🟢 Open · **APPROVED by @aditvenk (DTensor team)** — `ready for review`, at the merge gate awaiting a committer |
-| [#203849 — inductor's index_add has the same missing shape validation](https://github.com/pytorch/pytorch/issues/203849) | the sibling decomposition in the same file skips eager's shape check too: a scalar `self` with a 1-dim `source` silently returns `7.0` where eager raises — found by probing the next op in the family while the index_reduce fix was in CI | 🟡 Issue filed · awaiting `actionable` label · PR queued behind it |
+| [#203849 — inductor's index_add has the same missing shape validation](https://github.com/pytorch/pytorch/issues/203849) | the sibling decomposition in the same file skips eager's shape check too: a scalar `self` with a 1-dim `source` silently returns `7.0` where eager raises — found by probing the next op in the family while the index_reduce fix was in CI | ⚪ Closed — not planned (no longer actively working on this) |
 
 | Bug report | What it documents | Status |
 |---|---|---|
@@ -356,9 +356,9 @@ I also review pull requests from other contributors. An approval from me means I
 
 | Bug report | What it documents | Status |
 |---|---|---|
-| [#11414 — `LinearTools.update_issue` rejects its own documented call](https://github.com/agno-agi/agno/issues/11414) | GraphQL `$title: String!` non-null variable bound to `None` — the documented "title unchanged" call always fails; state updates advertised but impossible | 🟡 Reported · community contributor implementing; our fix + 6 tests staged |
-| [#11415 — `custom_scrape_website` returns field names instead of scraped data](https://github.com/agno-agi/agno/issues/11415) | dict-key iteration returned the query's schema instead of the page content; also repaired the module's broken test fixtures and revived a maintainer-skipped test | 🟡 Reported · community contributor implementing; our fix + tests staged |
-| [#11421 — toolkit HTTP calls without a timeout can hang the agent thread](https://github.com/agno-agi/agno/issues/11421) | `requests` call sites in 2 toolkits wait forever on a degraded upstream — scope corrected after a community fact-check confirmed Bright Data/Serply were already fixed | 🟡 Reported · handed to a community contributor with the corrected scope |
+| [#11414 — `LinearTools.update_issue` rejects its own documented call](https://github.com/agno-agi/agno/issues/11414) | GraphQL `$title: String!` non-null variable bound to `None` — the documented "title unchanged" call always fails; state updates advertised but impossible | ⚪ Closed — not planned (no longer actively working on this) |
+| [#11415 — `custom_scrape_website` returns field names instead of scraped data](https://github.com/agno-agi/agno/issues/11415) | dict-key iteration returned the query's schema instead of the page content; also repaired the module's broken test fixtures and revived a maintainer-skipped test | ⚪ Closed — not planned (no longer actively working on this) |
+| [#11421 — toolkit HTTP calls without a timeout can hang the agent thread](https://github.com/agno-agi/agno/issues/11421) | `requests` call sites in 2 toolkits wait forever on a degraded upstream — scope corrected after a community fact-check confirmed Bright Data/Serply were already fixed | ⚪ Closed — not planned (no longer actively working on this) |
 
 <a name="aws-amplify"></a>
 
@@ -453,7 +453,7 @@ I also review pull requests from other contributors. An approval from me means I
 
 | Bug report | What it documents | Status |
 |---|---|---|
-| [#787 — `Tool.model_dump()` leaks the `defs` field name instead of `$defs`](https://github.com/ollama/ollama-python/issues/787) | verified serialization asymmetry between direct dumps and request-path dumps; two fix options documented for maintainers | 🟡 Awaiting maintainer decision — PR offered |
+| [#787 — `Tool.model_dump()` leaks the `defs` field name instead of `$defs`](https://github.com/ollama/ollama-python/issues/787) | verified serialization asymmetry between direct dumps and request-path dumps; two fix options documented for maintainers | ⚪ Closed — not planned (no longer actively working on this) |
 
 <a name="pypdf"></a>
 
@@ -467,7 +467,7 @@ I also review pull requests from other contributors. An approval from me means I
 
 | Bug report | What it documents | Status |
 |---|---|---|
-| [#4474 — indirect /Info entries make every metadata property but `title` return None](https://github.com/py-pdf/pypdf/issues/4474) | the spec allows indirect text strings in `/Info`; filed with the computed-xref probe and the full property matrix | 🟡 Open — stefan asked for a real-world sample: 181 real-world PDFs scanned, zero indirect /Info entries (honest result posted); keep/close handed to maintainers |
+| [#4474 — indirect /Info entries make every metadata property but `title` return None](https://github.com/py-pdf/pypdf/issues/4474) | the spec allows indirect text strings in `/Info`; filed with the computed-xref probe and the full property matrix | ⚪ Closed — not planned (no longer actively working on this); 181 real-world PDFs scanned with zero indirect /Info entries, PR [#4475](https://github.com/py-pdf/pypdf/pull/4475) remains open |
 | [#4462 — FloatObject NaN/Infinity crash at serialization time](https://github.com/py-pdf/pypdf/issues/4462#issuecomment-6995769649) | `repr(NaN)` raises ValueError and `repr(inf)` OverflowError at `myrepr()` (`int(log10(abs(self)))` with no isfinite guard) — confirmed on 6.14.2 with the stronger round-trip evidence: one non-finite number makes a readable document unserializable via `write_to_stream`; the raw-token framing was corrected after stefan's challenge (the vector is programmatic — numpy pipelines produce inf without raising) | 🟢 Confirmed — verified repro posted; small isfinite-guard PR offered, fires on maintainer acceptance |
 
 <a name="powertools"></a>
@@ -499,7 +499,7 @@ I also review pull requests from other contributors. An approval from me means I
 
 | Bug report | What it documents | Status |
 |---|---|---|
-| [#7705 — hardlink/copy fallback assets aren't cleaned up when sources vanish](https://github.com/reflex-dev/reflex/issues/7705) | design question with three solution options; tracked in the project's internal backlog (ENG-13670) | 🟡 Awaiting maintainer decision |
+| [#7705 — hardlink/copy fallback assets aren't cleaned up when sources vanish](https://github.com/reflex-dev/reflex/issues/7705) | design question with three solution options; tracked in the project's internal backlog (ENG-13670) | ⚪ Closed — not planned (no longer actively working on this) |
 
 <a name="simple-invoicing"></a>
 
